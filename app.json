@@ -16,7 +16,7 @@
       "expo-image-picker"
     ],
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "updates": {
       "url": "https://u.expo.dev/da752448-0c00-40c5-8535-dc4bdf60d765"
     },

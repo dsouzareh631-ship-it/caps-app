@@ -1,5 +1,6 @@
 import { initializeApp } from 'firebase/app';
-import { initializeAuth, getReactNativePersistence } from 'firebase/auth';
+import { initializeAuth, type Persistence } from 'firebase/auth';
+import * as firebaseAuth from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 import ReactNativeAsyncStorage from '@react-native-async-storage/async-storage';
@@ -16,6 +17,14 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
+
+// `getReactNativePersistence` is only declared in @firebase/auth's react-native
+// build, which Metro resolves via the package's "react-native" field. tsc
+// resolves the browser types instead, which don't declare it, so it's read off
+// the namespace here — the export is present at runtime in the RN bundle.
+const getReactNativePersistence = (firebaseAuth as unknown as {
+  getReactNativePersistence: (storage: unknown) => Persistence;
+}).getReactNativePersistence;
 
 export const auth = initializeAuth(app, {
   persistence: getReactNativePersistence(ReactNativeAsyncStorage),

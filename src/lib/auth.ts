@@ -10,6 +10,23 @@ import { auth, db } from './firebase';
 
 export async function signUp(email: string, password: string, displayName: string, username: string) {
   const credential = await createUserWithEmailAndPassword(auth, email, password);
+
+  // Claim the username before writing the profile. Reservations are create-only
+  // in the security rules, so this write fails outright if another account
+  // already holds the name — making the claim atomic rather than a
+  // check-then-write race between two simultaneous signups.
+  try {
+    await setDoc(doc(db, 'usernames', username), { uid: credential.user.uid });
+  } catch {
+    // Roll back the half-created account so the email address is free to retry.
+    try {
+      await deleteUser(credential.user);
+    } catch {
+      // Best effort — an orphaned auth account with no profile is harmless.
+    }
+    throw new Error('That username is already taken.');
+  }
+
   await setDoc(doc(db, 'users', credential.user.uid), {
     uid: credential.user.uid,
     displayName,
@@ -58,6 +75,17 @@ export async function deleteAccount(userId: string): Promise<void> {
       }
     })
   );
+
+  // Release the username reservation so the name becomes available again.
+  // Must happen before the user doc is deleted, while we still know the name.
+  const username: string | undefined = userSnap.exists() ? userSnap.data().username : undefined;
+  if (username) {
+    try {
+      await deleteDoc(doc(db, 'usernames', username));
+    } catch {
+      // Non-fatal: losing a reservation only means the name stays taken.
+    }
+  }
 
   // Delete Firestore user document
   await deleteDoc(doc(db, 'users', userId));

@@ -164,12 +164,48 @@ export async function getGroupPeriodLeaderboard(memberIds: string[], since: numb
 }
 
 export async function isUsernameTaken(username: string, excludeUid?: string): Promise<boolean> {
-  const snap = await getDocs(query(collection(db, 'users'), where('username', '==', username)));
-  return snap.docs.some((d) => d.id !== excludeUid);
+  // Reads the public /usernames reservation, not the users collection, so this
+  // works before the user has signed in without exposing anyone's profile data.
+  const snap = await getDoc(doc(db, 'usernames', username));
+  return snap.exists() && snap.data().uid !== excludeUid;
+}
+
+/**
+ * Backfills the /usernames reservation for an account that was created before
+ * reservations existed. No-op once the reservation is present.
+ *
+ * Existing accounts predate the reservation collection, so their names would
+ * otherwise read as available. Each legacy account claims its own name the
+ * next time it signs in — the security rules only let a user reserve their
+ * own username, so this cannot be done for them by a migration script.
+ */
+export async function ensureUsernameReservation(uid: string): Promise<void> {
+  const userSnap = await getDoc(doc(db, 'users', uid));
+  if (!userSnap.exists()) return;
+
+  const username: string | undefined = userSnap.data().username;
+  if (!username) return;
+
+  const ref = doc(db, 'usernames', username);
+  if ((await getDoc(ref)).exists()) return;
+
+  await setDoc(ref, { uid });
 }
 
 export async function updateUserProfile(uid: string, fields: { displayName: string; username: string }) {
-  await updateDoc(doc(db, 'users', uid), fields);
+  const userRef = doc(db, 'users', uid);
+  const snap = await getDoc(userRef);
+  const previous: string | undefined = snap.exists() ? snap.data().username : undefined;
+
+  if (previous !== fields.username) {
+    // Claim the new name before releasing the old one, so a failure part-way
+    // through never leaves the account with no reservation at all. Reservations
+    // are create-only in the rules, so this throws if someone else owns it.
+    await setDoc(doc(db, 'usernames', fields.username), { uid });
+    if (previous) await deleteDoc(doc(db, 'usernames', previous));
+  }
+
+  await updateDoc(userRef, fields);
 }
 
 export async function getGameById(gameId: string): Promise<Game | null> {

@@ -2,10 +2,31 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // ── Usernames (reservations) ───────────────────────────────
+    // Maps a taken username -> the uid that owns it. Deliberately public-read:
+    // signup must check name availability before an account (and thus auth)
+    // exists. These docs hold ONLY a uid, never email/name/push tokens, so the
+    // signup check no longer requires exposing the users collection.
+    match /usernames/{username} {
+      allow read: if true;
+
+      // You may only claim a name for yourself, and the doc may hold only a uid.
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid;
+
+      // Releasing a name (rename / account deletion) is owner-only.
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+
+      // Reservations are immutable — rename is delete + create.
+      allow update: if false;
+    }
+
     // ── Users ──────────────────────────────────────────────────
     match /users/{userId} {
-      // Public read — needed for username uniqueness check during signup
-      allow read: if true;
+      // Signed-in read only. Username availability is checked against the
+      // public /usernames collection above, so this no longer needs to be open.
+      allow read: if request.auth != null;
 
       // Only the user themselves can create their own doc
       allow create: if request.auth != null && request.auth.uid == userId;
