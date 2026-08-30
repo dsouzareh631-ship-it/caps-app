@@ -11,6 +11,7 @@ npx expo start --android
 npx tsc --noEmit        # type-check without building
 node scripts/seed-data.mjs          # seed Firestore with sample games
 node scripts/seed-test-users.mjs    # seed test user accounts
+DEMO_PASSWORD='...' node scripts/seed-demo-account.mjs   # App Store review demo accounts + data
 ```
 
 No test suite is configured.
@@ -23,7 +24,10 @@ No test suite is configured.
 
 **Data layer**: All reads/writes go through `src/lib/db.ts`. Firebase initialized once in `src/lib/firebase.ts` (config is hardcoded there, not in `.env`). No local cache — every screen fetches fresh from Firestore on mount.
 
+**Usernames**: `usernames/{username}` docs hold only `{ uid }` and are the source of truth for name uniqueness. They are public-read so signup can check availability before an account exists; `users` therefore requires auth to read. Reservations are create-only and owner-scoped in the rules, which makes claiming a name atomic. `signUp` claims the name before writing the profile and rolls back the auth account if the claim fails; `updateUserProfile` claims the new name before releasing the old one; `deleteAccount` releases it. Accounts predating this collection self-heal via `ensureUsernameReservation`, called from `useAuth` on sign-in.
+
 **Firestore schema**:
+- `usernames/{username}` — `{ uid }`, one per taken username
 - `users/{uid}` — profile + lifetime aggregate stats: `totalCaps`, `totalGames`, `totalWins`, `totalLosses`, `currentWinStreak`, `bestWinStreak`, `groupIds[]`, `expoPushToken?`
 - `games/{id}` — `userId` (logger), `players[]` (includes logger's uid), `capsMade`, `bounces`, `rebuttals`, `floaters`, `gameWinners`, `result`, `status: 'pending'|'verified'|'rejected'`, `approvals[]`, `rejections[]`
 - `groups/{id}` — `name`, `code` (6-char join code), `createdBy`, `members[]`
