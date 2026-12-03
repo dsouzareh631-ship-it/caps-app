@@ -1,12 +1,18 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, View, Dimensions } from 'react-native';
+import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
 import BottleCap from './BottleCap';
+import { MAX_CONTENT_WIDTH } from './AppFrame';
 
-const { width, height } = Dimensions.get('window');
+// Window size clamped to the app's content column, so the animation stays
+// inside it on iPad.
+function useContentSize() {
+  const { width, height } = useWindowDimensions();
+  return { width: Math.min(width, MAX_CONTENT_WIDTH), height };
+}
 
 const CAP_COLORS = ['#c9a844', '#b22234', '#1e2d6b', '#a08030', '#8b1a1a'];
 
-function FloatingCap({ delay, startX, size, colorIndex }: { delay: number; startX: number; size: number; colorIndex: number }) {
+function FloatingCap({ delay, startX, size, colorIndex, height }: { delay: number; startX: number; size: number; colorIndex: number; height: number }) {
   const translateY = useRef(new Animated.Value(height + 100)).current;
   const rotate = useRef(new Animated.Value(0)).current;
   const opacity = useRef(new Animated.Value(0)).current;
@@ -106,6 +112,7 @@ function Bubble({ delay, startX }: { delay: number; startX: number }) {
 }
 
 export function FloatingCaps() {
+  const { width, height } = useContentSize();
   const caps = Array.from({ length: 7 }, (_, i) => ({
     delay: i * 1300,
     startX: 10 + Math.random() * (width - 70),
@@ -116,13 +123,14 @@ export function FloatingCaps() {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       {caps.map((c, i) => (
-        <FloatingCap key={i} {...c} />
+        <FloatingCap key={i} {...c} height={height} />
       ))}
     </View>
   );
 }
 
 export function FloatingBubbles() {
+  const { width } = useContentSize();
   const bubbles = Array.from({ length: 10 }, (_, i) => ({
     delay: i * 450,
     startX: 15 + Math.random() * (width - 30),

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AppFrame } from './src/components/AppFrame';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Text, View, ActivityIndicator, StyleSheet, Modal, TouchableOpacity, FlatList } from 'react-native';
@@ -163,28 +163,28 @@ export default function App() {
 
   if (loading || groupsLoading) {
     return (
-      <SafeAreaProvider>
+      <AppFrame>
         <View style={styles.loading}>
           <ActivityIndicator color="#c9a844" size="large" />
         </View>
-      </SafeAreaProvider>
+      </AppFrame>
     );
   }
 
   if (!user) {
     return (
-      <SafeAreaProvider>
+      <AppFrame>
         <NavigationContainer>
           <AuthFlow />
         </NavigationContainer>
-      </SafeAreaProvider>
+      </AppFrame>
     );
   }
 
   if (groups.length === 0) {
     const hadGroups = prevGroupsRef.current.length > 0;
     return (
-      <SafeAreaProvider>
+      <AppFrame>
         <GroupSetupScreen
           onDone={(group) => {
             const next = [...prevGroupsRef.current, group];
@@ -197,7 +197,7 @@ export default function App() {
             prevGroupsRef.current = [];
           } : undefined}
         />
-      </SafeAreaProvider>
+      </AppFrame>
     );
   }
 
@@ -206,65 +206,65 @@ export default function App() {
 
   if (editingGame) {
     return (
-      <SafeAreaProvider>
+      <AppFrame>
         <LogGameScreen
           onSuccess={() => setEditingGame(null)}
           onBack={() => setEditingGame(null)}
           activeGroup={activeGroup}
           editGameId={editingGame}
         />
-      </SafeAreaProvider>
+      </AppFrame>
     );
   }
 
   if (modal === 'logGame') {
     return (
-      <SafeAreaProvider>
+      <AppFrame>
         <LogGameScreen
           onSuccess={() => setModal(null)}
           onBack={() => setModal(null)}
           activeGroup={activeGroup}
         />
-      </SafeAreaProvider>
+      </AppFrame>
     );
   }
 
   if (modal === 'verifications') {
     return (
-      <SafeAreaProvider>
+      <AppFrame>
         <VerificationsScreen onBack={() => setModal(null)} />
-      </SafeAreaProvider>
+      </AppFrame>
     );
   }
 
   if (viewingGame) {
     return (
-      <SafeAreaProvider>
+      <AppFrame>
         <GameDetailScreen
           gameId={viewingGame}
           onBack={() => setViewingGame(null)}
           onViewPlayer={(uid) => { setViewingGame(null); setViewingPlayer(uid); }}
           onEdit={(gameId) => { setViewingGame(null); setEditingGame(gameId); }}
         />
-      </SafeAreaProvider>
+      </AppFrame>
     );
   }
 
   if (viewingPlayer) {
     return (
-      <SafeAreaProvider>
+      <AppFrame>
         <ProfileScreen
           uid={viewingPlayer}
           onBack={() => setViewingPlayer(null)}
           onViewGame={(gameId) => setViewingGame(gameId)}
           groups={groups}
         />
-      </SafeAreaProvider>
+      </AppFrame>
     );
   }
 
   return (
-    <SafeAreaProvider>
+    <AppFrame>
       <NavigationContainer>
         <MainTabs
           onLogGame={() => setModal('logGame')}
@@ -317,7 +317,7 @@ export default function App() {
           </View>
         </TouchableOpacity>
       </Modal>
-    </SafeAreaProvider>
+    </AppFrame>
   );
 }
 
@@ -340,6 +340,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 20,
     width: '100%',
+    maxWidth: 480,
     borderWidth: 1,
     borderColor: '#1e2d6b',
   },

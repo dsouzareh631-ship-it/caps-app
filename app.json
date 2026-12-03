@@ -29,7 +29,8 @@
       "backgroundColor": "#0a0f2e"
     },
     "ios": {
-      "supportsTablet": false,
+      "supportsTablet": true,
+      "requireFullScreen": true,
       "bundleIdentifier": "com.capsapp.tracker",
       "infoPlist": {
         "NSPhotoLibraryUsageDescription": "Used to set your profile photo.",
